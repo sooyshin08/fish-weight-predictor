@@ -66,7 +66,30 @@ def main() -> None:
         ]
     )
     predicted_weight = float(model.predict(features)[0])
-    print(f"Predicted weight: {predicted_weight:.2f} g")
+
+    while True:
+        print("\nChoose a feature:")
+        print("1. Predict fish weight")
+        print("2. Calculate meal portions")
+        print("0. Exit")
+        choice = input("Choice: ").strip()
+
+        if choice == "1":
+            print(f"Predicted weight: {predicted_weight:.2f} g")
+        elif choice == "2":
+            serving_size = prompt_positive_number("Serving size in grams: ")
+            portions = predicted_weight / serving_size
+            full_portions = int(portions)
+            portion_label = "portion" if full_portions == 1 else "portions"
+            print(
+                f"Estimated portions: {portions:.2f} "
+                f"({full_portions} full {portion_label})"
+            )
+        elif choice == "0":
+            print("Goodbye.")
+            break
+        else:
+            print("Choose 1, 2, or 0.")
 
 
 if __name__ == "__main__":
