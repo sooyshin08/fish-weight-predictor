@@ -1,0 +1,73 @@
+from pathlib import Path
+
+import joblib
+import pandas as pd
+
+
+MODEL_PATH = Path(__file__).with_name("model.joblib")
+
+
+def load_model():
+    if not MODEL_PATH.is_file():
+        raise FileNotFoundError(f"Trained model not found: {MODEL_PATH}")
+
+    model = joblib.load(MODEL_PATH)
+    encoder = model.named_steps["preprocessing"].named_transformers_["species"]
+    species_options = [str(species) for species in encoder.categories_[0]]
+    if not species_options:
+        raise ValueError("The trained model has no known fish species.")
+    return model, species_options
+
+
+def prompt_positive_number(message: str) -> float:
+    while True:
+        value = input(message).strip()
+        try:
+            number = float(value)
+        except ValueError:
+            print("Enter a number.")
+            continue
+
+        if number > 0:
+            return number
+        print("Enter a value greater than zero.")
+
+
+def prompt_species(species_options: list[str]) -> str:
+    options = ", ".join(species_options)
+    while True:
+        value = input(f"Fish species ({options}): ").strip()
+        for species in species_options:
+            if value.casefold() == species.casefold():
+                return species
+        print(f"Choose one of the known species: {options}")
+
+
+def main() -> None:
+    model, species_options = load_model()
+    print("Fish weight assistant")
+    print("This model uses Length2 and Length3 (the dataset's Length and Diagonal).")
+
+    species = prompt_species(species_options)
+    length2 = prompt_positive_number("Length2: ")
+    length3 = prompt_positive_number("Length3: ")
+    height = prompt_positive_number("Height: ")
+    width = prompt_positive_number("Width: ")
+
+    features = pd.DataFrame(
+        [
+            {
+                "Species": species,
+                "Length": length2,
+                "Diagonal": length3,
+                "Height": height,
+                "Width": width,
+            }
+        ]
+    )
+    predicted_weight = float(model.predict(features)[0])
+    print(f"Predicted weight: {predicted_weight:.2f} g")
+
+
+if __name__ == "__main__":
+    main()
